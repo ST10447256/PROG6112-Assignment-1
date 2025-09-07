@@ -10,35 +10,100 @@ import java.util.ArrayList;
 public class Series {
     private final ArrayList<SeriesModel> seriesList = new ArrayList<>();
 
-    // Capture a new series
-    public void CaptureSeries() {
-    JOptionPane.showMessageDialog(null, "CAPTURE A NEW SERIES\n*******************************");
-
-    String id = JOptionPane.showInputDialog("Enter the series id:");
-
-    // ✅ Check if this ID already exists
-    for (SeriesModel s : seriesList) {
-        if (s.SeriesId.equals(id)) {
-            JOptionPane.showMessageDialog(null, 
-                "Series with ID " + id + " already exists! Please use a different ID.");
-            return; // stop capture
+    // Validate age restriction
+    public boolean isValidAge(String ageInput) {
+        try {
+            int ageNum = Integer.parseInt(ageInput);
+            return ageNum >= 2 && ageNum <= 18;
+        } catch (NumberFormatException e) {
+            return false;
         }
     }
+
+    // Add a series (logic, no GUI)
+    public boolean addSeries(String id, String name, String age, String episodes) {
+        // Prevent duplicate IDs
+        for (SeriesModel s : seriesList) {
+            if (s.SeriesId.equals(id)) {
+                return false;
+            }
+        }
+        if (!isValidAge(age)) {
+            return false;
+        }
+        seriesList.add(new SeriesModel(id, name, age, episodes));
+        return true;
+    }
+
+    // Search for a series (logic)
+    public SeriesModel searchSeriesById(String id) {
+        for (SeriesModel s : seriesList) {
+            if (s.SeriesId.equals(id)) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    // Update a series (logic)
+    public boolean updateSeriesById(String id, String newName, String newAge, String newEpisodes) {
+        for (SeriesModel s : seriesList) {
+            if (s.SeriesId.equals(id)) {
+                if (!isValidAge(newAge)) {
+                    return false;
+                }
+                s.SeriesName = newName;
+                s.SeriesAge = newAge;
+                s.SeriesNumberOfEpisodes = newEpisodes;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Delete a series (logic)
+    public boolean deleteSeriesById(String id) {
+        SeriesModel toDelete = null;
+        for (SeriesModel s : seriesList) {
+            if (s.SeriesId.equals(id)) {
+                toDelete = s;
+                break;
+            }
+        }
+        if (toDelete != null) {
+            seriesList.remove(toDelete);
+            return true;
+        }
+        return false;
+    }
+
+    // Return all series (logic)
+    public ArrayList<SeriesModel> getAllSeries() {
+        return seriesList;
+    }
+
+    public void CaptureSeries() {
+        JOptionPane.showMessageDialog(null, "CAPTURE A NEW SERIES\n*******************************");
+
+        String id = JOptionPane.showInputDialog("Enter the series id:");
+
+        // Prevent duplicate ID
+        for (SeriesModel s : seriesList) {
+            if (s.SeriesId.equals(id)) {
+                JOptionPane.showMessageDialog(null, "Series with ID " + id + " already exists!");
+                return;
+            }
+        }
+
         String name = JOptionPane.showInputDialog("Enter the series name:");
 
-        // Validate age restriction
+        // Validate age
         String age;
         while (true) {
             age = JOptionPane.showInputDialog("Enter the series age restriction:");
-            try {
-                int ageNum = Integer.parseInt(age);
-                if (ageNum >= 2 && ageNum <= 18) {
-                    break;
-                } else {
-                    JOptionPane.showMessageDialog(null,
-                            "You have entered an incorrect series age!!! Please re-enter the series age >>");
-                }
-            } catch (NumberFormatException e) {
+            if (isValidAge(age)) {
+                break;
+            } else {
                 JOptionPane.showMessageDialog(null,
                         "You have entered an incorrect series age!!! Please re-enter the series age >>");
             }
@@ -46,110 +111,64 @@ public class Series {
 
         String episodes = JOptionPane.showInputDialog("Enter the number of episodes for " + name + ":");
 
-        SeriesModel newSeries = new SeriesModel(id, name, age, episodes);
-        seriesList.add(newSeries);
-
+        addSeries(id, name, age, episodes);
         JOptionPane.showMessageDialog(null, "Series processed successfully!!!");
     }
 
-    // Search for a series
     public void SearchSeries() {
         String searchId = JOptionPane.showInputDialog("Enter the series id to search:");
-        boolean found = false;
+        SeriesModel s = searchSeriesById(searchId);
 
-        for (SeriesModel s : seriesList) {
-            if (s.SeriesId.equals(searchId)) {
-                String details = """
-                                 -----------------------------------------
-                                 SERIES ID: """ + s.SeriesId + "\n"
-                        + "SERIES NAME: " + s.SeriesName + "\n"
-                        + "SERIES AGE RESTRICTION: " + s.SeriesAge + "\n"
-                        + "NUMBER OF EPISODES: " + s.SeriesNumberOfEpisodes + "\n"
-                        + "-----------------------------------------";
-                JOptionPane.showMessageDialog(null, details);
-                found = true;
-                break;
-            }
-        }
-
-        if (!found) {
-            JOptionPane.showMessageDialog(null,
-                    "Series with Series Id: " + searchId + " was not found!");
+        if (s != null) {
+            String details = """
+                             -----------------------------------------
+                             SERIES ID: """ + s.SeriesId + "\n"
+                    + "SERIES NAME: " + s.SeriesName + "\n"
+                    + "SERIES AGE RESTRICTION: " + s.SeriesAge + "\n"
+                    + "NUMBER OF EPISODES: " + s.SeriesNumberOfEpisodes + "\n"
+                    + "-----------------------------------------";
+            JOptionPane.showMessageDialog(null, details);
+        } else {
+            JOptionPane.showMessageDialog(null, "Series with Series Id: " + searchId + " was not found!");
         }
     }
 
-    // Update series
     public void UpdateSeries() {
         String updateId = JOptionPane.showInputDialog("Enter the series id to update:");
-        boolean updated = false;
+        SeriesModel s = searchSeriesById(updateId);
 
-        for (SeriesModel s : seriesList) {
-            if (s.SeriesId.equals(updateId)) {
+        if (s != null) {
+            String newName = JOptionPane.showInputDialog("Enter the series name:", s.SeriesName);
 
-                // Validate new age
-                String newAge;
-                while (true) {
-                    newAge = JOptionPane.showInputDialog("Enter the age restriction:", s.SeriesAge);
-                    try {
-                        int ageNum = Integer.parseInt(newAge);
-                        if (ageNum >= 2 && ageNum <= 18) {
-                            break;
-                        } else {
-                            JOptionPane.showMessageDialog(null,
-                                    "You have entered an incorrect series age!!! Please re-enter the series age >>");
-                        }
-                    } catch (NumberFormatException e) {
-                        JOptionPane.showMessageDialog(null,
-                                "You have entered an incorrect series age!!! Please re-enter the series age >>");
-                    }
+            String newAge;
+            while (true) {
+                newAge = JOptionPane.showInputDialog("Enter the age restriction:", s.SeriesAge);
+                if (isValidAge(newAge)) {
+                    break;
+                } else {
+                    JOptionPane.showMessageDialog(null,
+                            "You have entered an incorrect series age!!! Please re-enter the series age >>");
                 }
-
-                s.SeriesAge = newAge;
-
-                JOptionPane.showMessageDialog(null, "Age restrictions has been updated successfully!");
-                updated = true;
-                break;
             }
-        }
 
-        if (!updated) {
-            JOptionPane.showMessageDialog(null,
-                    "Series with Series Id: " + updateId + " was not found!");
+            String newEpisodes = JOptionPane.showInputDialog("Enter the number of episodes:", s.SeriesNumberOfEpisodes);
+
+            updateSeriesById(updateId, newName, newAge, newEpisodes);
+            JOptionPane.showMessageDialog(null, "Series updated successfully!");
+        } else {
+            JOptionPane.showMessageDialog(null, "Series with Series Id: " + updateId + " was not found!");
         }
     }
 
-    // Delete a series
     public void DeleteSeries() {
         String deleteId = JOptionPane.showInputDialog("Enter the series id to delete:");
-        SeriesModel toDelete = null;
-
-        for (SeriesModel s : seriesList) {
-            if (s.SeriesId.equals(deleteId)) {
-                toDelete = s;
-                break;
-            }
-        }
-
-        if (toDelete != null) {
-            String confirm = JOptionPane.showInputDialog(
-                    "Are you sure you want to delete series " + deleteId + " from the system? Yes (y) to delete.");
-            if (confirm != null && confirm.equalsIgnoreCase("y")) {
-                seriesList.remove(toDelete);
-                JOptionPane.showMessageDialog(null,
-                        """
-                        ----------------------------------------------
-                        Series with Series Id: """ + deleteId + " WAS deleted!\n"
-                                + "----------------------------------------------");
-            } else {
-                JOptionPane.showMessageDialog(null, "Delete cancelled.");
-            }
+        if (deleteSeriesById(deleteId)) {
+            JOptionPane.showMessageDialog(null, "Series with Series Id: " + deleteId + " WAS deleted!");
         } else {
-            JOptionPane.showMessageDialog(null,
-                    "Series with Series Id: " + deleteId + " was not found!");
+            JOptionPane.showMessageDialog(null, "Series with Series Id: " + deleteId + " was not found!");
         }
     }
 
-    // Print report of all series
     public void SeriesReport() {
         if (seriesList.isEmpty()) {
             JOptionPane.showMessageDialog(null, "No series have been captured yet!");
@@ -172,13 +191,8 @@ public class Series {
         JOptionPane.showMessageDialog(null, report.toString());
     }
 
-    // Exit application
     public void ExitSeriesApplication() {
         JOptionPane.showMessageDialog(null, "Exiting application... Goodbye!");
         System.exit(0);
     }
 }
-
-    
-        
-
